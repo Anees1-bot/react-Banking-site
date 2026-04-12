@@ -453,13 +453,16 @@ export default function Accounts() {
    };
 
    const handleTransaction = async (type) => {
-      if (!selectedAccount || !transactionAmount || transactionAmount <= 0) {
+      const amount = Number(transactionAmount);
+      const currentBalance = Number(selectedAccount?.balance);
+
+      if (!selectedAccount || Number.isNaN(amount) || amount <= 0) {
          message.error("Please enter a valid amount");
          return;
       }
 
-      if (type === 'Withdraw' && transactionAmount > selectedAccount.balance) {
-         message.error(`Insufficient balance! Available balance is ${selectedAccount.balance} PKR`);
+      if (type === 'Withdraw' && amount > currentBalance) {
+         message.error(`Insufficient balance! Available balance is ${currentBalance} PKR`);
          return;
       }
 
@@ -473,8 +476,8 @@ export default function Accounts() {
             }
 
             const newBalance = type === 'Deposit'
-               ? sfDoc.data().balance + transactionAmount
-               : sfDoc.data().balance - transactionAmount;
+               ? sfDoc.data().balance + amount
+               : sfDoc.data().balance - amount;
 
             transaction.update(accountRef, { balance: newBalance });
 
@@ -482,7 +485,7 @@ export default function Accounts() {
                accountId: selectedAccount.id,
                userId: currentUser.uid,
                type: type,
-               amount: transactionAmount,
+               amount: amount,
                time: serverTimestamp(),
                accountNumber: selectedAccount.accountNumber,
                accountType: selectedAccount.accountType,
@@ -502,7 +505,7 @@ export default function Accounts() {
 
          setSelectedAccount(prev => ({
             ...prev,
-            balance: type === 'Deposit' ? prev.balance + transactionAmount : prev.balance - transactionAmount
+            balance: type === 'Deposit' ? Number(prev.balance) + amount : Number(prev.balance) - amount
          }));
 
       } catch (error) {
@@ -671,7 +674,8 @@ export default function Accounts() {
                      placeholder={`You can withdraw only ${selectedAccount?.balance || 0}`}
                      value={transactionAmount}
                      onChange={setTransactionAmount}
-                     max={selectedAccount?.balance}
+                     min={1}
+                     step={1}
                   />
                </Form.Item>
             </Form>
